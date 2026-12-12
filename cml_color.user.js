@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NetSys CML Colors
 // @namespace    netsys.cml.browser-colors
-// @version      1.2.1
+// @version      1.2.2
 // @description  Adjust CML link colors, built-in icons and interface label styling from the lab toolbar. Palettes are stored in this browser.
 // @match        https://192.168.1.66/*
 // @match        https://192.168.1.240/*
@@ -300,12 +300,51 @@
     svgCache.clear();
   }
 
-  // The toolbar owns this host. A shadow root isolates panel controls from
-  // Vuetify styles, and a native popover places the panel above clipped bars.
-  const host = document.createElement('div');
-  host.id = 'netsys-cml-colors';
-  host.lang = 'en';
-  const shadow = host.attachShadow({mode: 'open'});
+  // Keep the launcher in the same DOM as the workbench buttons so CML's
+  // own typography, theme and interaction styles apply to it.
+  const toggle = document.createElement('button');
+  toggle.id = 'netsys-cml-colors-toggle';
+  toggle.type = 'button';
+  toggle.lang = 'en';
+  toggle.title = 'Adjust link and icon colors';
+  const fallbackButtonClasses = 'v-btn v-btn--flat v-btn--density-default v-btn--size-default v-btn--variant-text rounded-0';
+  toggle.innerHTML = `
+    <span class="v-btn__overlay"></span>
+    <span class="v-btn__underlay"></span>
+    <span class="v-btn__content" data-no-activator="">Colors</span>
+  `;
+
+  // A native popover shares the launcher's DOM scope for keyboard activation
+  // and light dismissal. Only its settings live inside a shadow root.
+  const panel = document.createElement('section');
+  panel.id = 'netsys-cml-colors';
+  panel.lang = 'en';
+  panel.popover = 'auto';
+  panel.setAttribute('aria-label', 'CML colors');
+  panel.style.cssText = `
+    position: fixed;
+    inset: auto;
+    width: min(360px, calc(100vw - 16px));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    font-family: inherit;
+  `;
+  toggle.setAttribute('popovertarget', panel.id);
+  toggle.setAttribute('aria-controls', panel.id);
+  toggle.setAttribute('aria-expanded', 'false');
+  // Use CML's existing max-width on narrow screens. At larger widths the
+  // workbench grows just enough to fit its native actions and the pinned button.
+  const toolbarStyle = document.createElement('style');
+  toolbarStyle.textContent = `
+    .cml-btn-grp:has(> .v-toolbar__content > #netsys-cml-colors-toggle) {
+      width: max-content;
+    }
+  `;
+  document.head.append(toolbarStyle);
+  const shadow = panel.attachShadow({mode: 'open'});
   shadow.innerHTML = `
     <style>
       :host {
@@ -315,11 +354,6 @@
         --muted-text: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity, 0.7));
         --divider: rgba(var(--v-border-color), var(--v-border-opacity, 0.2));
         --primary: rgb(var(--v-theme-primary));
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        margin-inline: 4px;
-        font-family: inherit;
         color-scheme: light;
         accent-color: var(--primary);
       }
@@ -351,30 +385,15 @@
       button:hover::before {
         opacity: var(--v-hover-opacity, 0.08);
       }
-      button:active::before, #toggle[aria-expanded="true"]::before {
+      button:active::before {
         opacity: var(--v-activated-opacity, 0.12);
       }
       :is(button, input, summary):focus-visible {
         outline: 2px solid var(--primary);
         outline-offset: 2px;
       }
-      #toggle {
-        min-height: 32px;
-        padding-inline: 12px;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        white-space: nowrap;
-        color: rgb(var(--v-theme-on-toolbar-bg, var(--v-theme-on-surface)));
-        background: rgb(var(--v-theme-toolbar-bg, var(--v-theme-surface)));
-        border: 0;
-      }
-      #panel {
-        position: fixed;
-        inset: auto;
-        width: min(360px, calc(100vw - 16px));
-        margin: 0;
+      #settings {
+        max-height: inherit;
         padding: 14px;
         overflow: auto;
         overscroll-behavior: contain;
@@ -418,9 +437,7 @@
         border-color: var(--primary);
       }
     </style>
-    <button type="button" id="toggle" popovertarget="panel" aria-expanded="false"
-            aria-controls="panel" title="Adjust link and icon colors">Colors</button>
-    <section id="panel" popover="auto" aria-labelledby="title">
+    <div id="settings">
       <header>
         <span id="title">CML colors</span>
         <button type="button" id="close" aria-label="Close color settings" autofocus>&times;</button>
@@ -439,12 +456,11 @@
       </div>
       <p class="note">Framed interface labels use dark gray text and borders on white. Use CML's Show Link Labels setting to display them.</p>
       <p class="note">Each theme has its own palette in this browser. CML controls custom icons, selected icons, and wireless links.</p>
-    </section>
+    </div>
   `;
 
-  const toggle = shadow.getElementById('toggle');
-  const panel = shadow.getElementById('panel');
   const statusLine = shadow.getElementById('status');
+  const closeButton = shadow.getElementById('close');
   const enabledField = shadow.getElementById('enabled');
   const iconsField = shadow.getElementById('icons');
   const interfaceLabelsField = shadow.getElementById('interfaceLabels');
@@ -524,7 +540,7 @@
     panel.style.maxHeight = `${Math.max(0, window.innerHeight - top - gap)}px`;
   }
 
-  function onResize() {
+  function repositionOpenPanel() {
     if (panel.matches(':popover-open')) {
       positionPanel();
     }
@@ -544,7 +560,17 @@
       positionPanel();
     }
   });
-  shadow.getElementById('close').addEventListener('click', closePanel);
+  panel.addEventListener('toggle', event => {
+    if (event.newState === 'open') {
+      closeButton.focus({preventScroll: true});
+    }
+  });
+  closeButton.addEventListener('click', closePanel);
+  toggle.addEventListener('keydown', event => {
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.stopPropagation();
+    }
+  });
   shadow.addEventListener('keydown', event => {
     event.stopPropagation();
     if (event.key === 'Escape' && panel.matches(':popover-open')) {
@@ -569,6 +595,35 @@
   createPaletteFields();
   syncFields();
 
+  function mountToolbar(guide, toolbar) {
+    if (!toolbar) {
+      toggle.remove();
+      panel.remove();
+      return;
+    }
+    let classes = fallbackButtonClasses;
+    if (guide) {
+      // Inherit theme colors from the toolbar. Match Guide's button classes
+      // and the square corners it normally inherits from the slide group.
+      const nativeClasses = [...guide.classList].filter(name =>
+        name === 'v-btn' || name === 'v-btn--flat'
+        || name.startsWith('v-btn--density-') || name.startsWith('v-btn--size-')
+        || name.startsWith('v-btn--variant-')
+      );
+      if (nativeClasses.includes('v-btn')) {
+        classes = [...nativeClasses, 'rounded-0'].join(' ');
+      }
+    }
+    if (toggle.className !== classes) {
+      toggle.className = classes;
+    }
+    // Keep Colors outside the horizontally scrolling slide group so the
+    // launcher stays reachable when CML collapses the workbench controls.
+    if (toggle.parentElement !== toolbar || toggle.nextElementSibling !== panel) {
+      toolbar.append(toggle, panel);
+    }
+  }
+
   function scan() {
     if (disposed) {
       return;
@@ -589,11 +644,8 @@
     // The lab graph and toolbar can mount independently during SPA navigation.
     const toolbar = cy && (document.querySelector('.cml-btn-grp > .v-toolbar__content')
       || document.querySelector('.v-app-bar > .v-toolbar__content'));
-    if (toolbar && host.parentElement !== toolbar) {
-      toolbar.append(host);
-    } else if (!toolbar && host.parentElement) {
-      host.remove();
-    }
+    const guide = toolbar?.querySelector('button[data-cy-toolbar="lab-guide"]');
+    mountToolbar(guide, toolbar);
   }
 
   function storageChanged(event) {
@@ -610,11 +662,13 @@
   // Poll because assigning Cytoscape's private registry emits no DOM mutation.
   const timer = setInterval(scan, 1200);
   window.addEventListener('storage', storageChanged);
-  window.addEventListener('resize', onResize);
+  window.addEventListener('resize', repositionOpenPanel);
+  // The workbench button group can scroll horizontally on narrower screens.
+  window.addEventListener('scroll', repositionOpenPanel, true);
   window[GLOBAL] = Object.freeze({
     getStatus() {
       return {
-        version: '1.2.1',
+        version: '1.2.2',
         connected: Boolean(cy),
         enabled: settings.enabled,
         icons: settings.icons,
@@ -632,9 +686,12 @@
       clearInterval(timer);
       clearTimeout(pendingApply);
       window.removeEventListener('storage', storageChanged);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', repositionOpenPanel);
+      window.removeEventListener('scroll', repositionOpenPanel, true);
       detachGraph();
-      host.remove();
+      toggle.remove();
+      panel.remove();
+      toolbarStyle.remove();
       delete window[GLOBAL];
     }
   });
