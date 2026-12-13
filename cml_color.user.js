@@ -1,28 +1,54 @@
 // ==UserScript==
-// @name         NetSys CML Colors
-// @namespace    netsys.cml.browser-colors
-// @version      1.2.2
-// @description  Adjust CML link colors, built-in icons and interface label styling from the lab toolbar. Palettes are stored in this browser.
-// @match        https://192.168.1.66/*
-// @match        https://192.168.1.240/*
-// @match        https://10.80.80.4/*
-// @match        https://netsys-cml00.netsys.internal/*
+// @name         CML Colors
+// @namespace    https://github.com/victorlish/cml-icon-coloring
+// @version      1.3.0
+// @description  Customize wired links, built-in icons and interface labels in Cisco Modeling Labs. Save light and dark palettes in your browser.
+// @author       victorlish
+// @copyright    2026 victorlish
+// @license      Apache-2.0
+// @homepageURL  https://github.com/victorlish/cml-icon-coloring
+// @supportURL   https://github.com/victorlish/cml-icon-coloring/issues
+// @match        https://cml.example.com/*
 // @run-at       document-idle
 // @grant        none
 // @sandbox      raw
 // @noframes
-// @downloadURL  none
-// @updateURL    none
+// @downloadURL  https://raw.githubusercontent.com/victorlish/cml-icon-coloring/main/cml_color.user.js
+// @updateURL    https://raw.githubusercontent.com/victorlish/cml-icon-coloring/main/cml_color.user.js
 // ==/UserScript==
 
+/*
+ * Copyright 2026 victorlish
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Setup for Tampermonkey
+ * Add your CML server under Settings > User matches using the @match
+ * pattern above with your own hostname. Keep the trailing wildcard so
+ * the script also starts when you enter a lab through the dashboard.
+ * Open the lab workbench and select Colors to configure the palettes.
+ */
 (() => {
   'use strict';
 
   // A script reload must release the old graph listeners and toolbar control.
-  const GLOBAL = '__NetSysCMLColors';
+  const GLOBAL = '__CMLColors';
   window[GLOBAL]?.dispose?.();
 
-  const STORAGE = 'netsys.cml.colors.v1';
+  const STORAGE = 'cml.colors.v1';
   const GRAPH_EVENTS = 'select unselect add remove data style';
   const BUILTINS = new Set([
     'router', 'switch', 'server', 'host', 'cloud', 'firewall', 'access_point', 'wlc', 'unknown'
@@ -65,7 +91,7 @@
     }
   };
 
-  // Keep the v1 storage key and merge each valid saved field with its default.
+  // Merge each valid saved field with its default, including older palettes.
   function readSettings(raw) {
     const result = structuredClone(DEFAULTS);
     try {
@@ -91,7 +117,18 @@
 
   function loadSettings() {
     try {
-      return readSettings(localStorage.getItem(STORAGE));
+      const current = localStorage.getItem(STORAGE);
+      if (current !== null) {
+        return readSettings(current);
+      }
+
+      // Earlier releases prefixed the same v1 key. Read a single unambiguous
+      // legacy palette and use the public key on the next explicit save.
+      const legacyKeys = Object.keys(localStorage).filter(key => key.endsWith('.' + STORAGE));
+      if (legacyKeys.length === 1) {
+        return readSettings(localStorage.getItem(legacyKeys[0]));
+      }
+      return structuredClone(DEFAULTS);
     } catch {
       return structuredClone(DEFAULTS);
     }
@@ -269,7 +306,7 @@
       }
     } catch (error) {
       setStatus('Could not apply colors. ' + String(error.message ?? error));
-      console.warn('[NetSys CML Colors]', error);
+      console.warn('[CML Colors]', error);
     } finally {
       applying = false;
     }
@@ -303,7 +340,7 @@
   // Keep the launcher in the same DOM as the workbench buttons so CML's
   // own typography, theme and interaction styles apply to it.
   const toggle = document.createElement('button');
-  toggle.id = 'netsys-cml-colors-toggle';
+  toggle.id = 'cml-colors-toggle';
   toggle.type = 'button';
   toggle.lang = 'en';
   toggle.title = 'Adjust link and icon colors';
@@ -317,7 +354,7 @@
   // A native popover shares the launcher's DOM scope for keyboard activation
   // and light dismissal. Only its settings live inside a shadow root.
   const panel = document.createElement('section');
-  panel.id = 'netsys-cml-colors';
+  panel.id = 'cml-colors';
   panel.lang = 'en';
   panel.popover = 'auto';
   panel.setAttribute('aria-label', 'CML colors');
@@ -339,7 +376,7 @@
   // workbench grows just enough to fit its native actions and the pinned button.
   const toolbarStyle = document.createElement('style');
   toolbarStyle.textContent = `
-    .cml-btn-grp:has(> .v-toolbar__content > #netsys-cml-colors-toggle) {
+    .cml-btn-grp:has(> .v-toolbar__content > #cml-colors-toggle) {
       width: max-content;
     }
   `;
@@ -668,7 +705,7 @@
   window[GLOBAL] = Object.freeze({
     getStatus() {
       return {
-        version: '1.2.2',
+        version: '1.3.0',
         connected: Boolean(cy),
         enabled: settings.enabled,
         icons: settings.icons,
