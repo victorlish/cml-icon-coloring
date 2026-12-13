@@ -1,5 +1,9 @@
 # CML Colors
 
+> **Disclaimer**
+>
+> CML Colors is an unofficial community project for Cisco Modeling Labs, developed and maintained independently of Cisco.
+
 CML Colors adds a **Colors** button beside **Guide** in the Cisco Modeling Labs (CML) workbench. Customize wired links, built-in node icons and interface labels with separate palettes for light and dark mode. The script changes how the lab looks in your browser. It makes no changes to the lab on the CML server.
 
 ## Install in Chrome
@@ -39,5 +43,3 @@ Pull requests are welcome. Check your change in both CML themes. If you distribu
 ## License
 
 Copyright 2026 victorlish. Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
-
-CML Colors is an independent community project for Cisco Modeling Labs.
