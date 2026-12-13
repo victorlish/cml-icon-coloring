@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://victorlish.github.io/cml-icon-coloring/sitemap.xml

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CML Colors | Customize your Cisco Modeling Labs workbench</title>
+  <meta name="description" content="Customize wired links, built-in icons and interface labels in Cisco Modeling Labs. Install CML Colors for Chrome and set up your CML server in Tampermonkey.">
+  <meta name="theme-color" content="#092a39">
+  <link rel="canonical" href="https://victorlish.github.io/cml-icon-coloring/">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CML Colors">
+  <meta property="og:title" content="CML Colors for Cisco Modeling Labs">
+  <meta property="og:description" content="Choose colors for your lab topology from the CML workbench toolbar. Includes a visual comparison and first-run setup for Chrome and Tampermonkey.">
+  <meta property="og:url" content="https://victorlish.github.io/cml-icon-coloring/">
+  <meta property="og:image" content="https://victorlish.github.io/cml-icon-coloring/assets/social-preview.png">
+  <meta property="og:image:alt" content="CML Colors for Cisco Modeling Labs">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CML Colors for Cisco Modeling Labs">
+  <meta name="twitter:description" content="Style wired links, built-in icons and interface labels from the CML workbench.">
+  <meta name="twitter:image" content="https://victorlish.github.io/cml-icon-coloring/assets/social-preview.png">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "CML Colors",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Userscript",
+      "softwareRequirements": "Cisco Modeling Labs workbench, Google Chrome, Tampermonkey",
+      "description": "A userscript for styling wired links, built-in icons and interface labels in the Cisco Modeling Labs workbench.",
+      "url": "https://victorlish.github.io/cml-icon-coloring/",
+      "downloadUrl": "https://raw.githubusercontent.com/victorlish/cml-icon-coloring/main/cml_color.user.js",
+      "image": "https://victorlish.github.io/cml-icon-coloring/assets/social-preview.png",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {"@type": "Person", "name": "victorlish", "url": "https://github.com/victorlish"},
+      "isAccessibleForFree": true
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="#main"><img src="assets/logo.png" alt="" width="36" height="36">CML Colors</a>
+      <div class="nav-links">
+        <a href="#install">Install</a>
+        <a href="#settings">Settings</a>
+        <a href="#faq">FAQ</a>
+        <a class="repo" href="https://github.com/victorlish/cml-icon-coloring">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="platform">Chrome userscript for Cisco Modeling Labs</p>
+        <h1 id="hero-title">Color your CML topology.</h1>
+        <p class="lead">Style wired links, built-in icons and interface labels from the workbench toolbar. Save a palette for each CML theme.</p>
+        <a class="install-button" href="https://raw.githubusercontent.com/victorlish/cml-icon-coloring/main/cml_color.user.js">Install CML Colors <span aria-hidden="true">↗</span></a>
+        <p class="first-run">First install? <a href="#server-match">Add your CML server to User matches.</a></p>
+      </div>
+      <figure class="preview">
+        <figcaption class="preview-bar">
+          <span>Topology preview</span>
+          <fieldset class="switcher">
+            <legend class="sr-only">Compare topology colors</legend>
+            <label><input type="radio" name="preview" value="before"><span>Before</span></label>
+            <label><input type="radio" name="preview" value="after" checked><span>After</span></label>
+          </fieldset>
+        </figcaption>
+        <div class="comparison">
+          <img class="before" src="assets/before.png" width="960" height="480" alt="Two routers and two switches on a dark canvas with gray icons and links.">
+          <img class="after" src="assets/after.png" width="960" height="480" alt="The same four devices with blue icons, orange links, green endpoints and framed interface names." fetchpriority="high">
+        </div>
+      </figure>
+    </section>
+
+    <section class="install-section" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <h2 id="install-title">Install in Chrome</h2>
+        <ol class="steps">
+          <li>
+            <h3>Enable Tampermonkey</h3>
+            <p>Install <a href="https://www.tampermonkey.net/">Tampermonkey</a>. In Chrome, open its extension details and enable <a href="https://www.tampermonkey.net/faq.php?locale=en&amp;q=Q209">Allow User Scripts</a>.</p>
+          </li>
+          <li>
+            <h3>Install the userscript</h3>
+            <p>Open the <a href="https://raw.githubusercontent.com/victorlish/cml-icon-coloring/main/cml_color.user.js">CML Colors installer</a> and confirm the installation. Find <strong>CML Colors</strong> in the Tampermonkey dashboard.</p>
+          </li>
+          <li id="server-match">
+            <h3>Add your server</h3>
+            <p>Open the script’s <strong>Settings → Includes/Excludes → User matches</strong>. Select <strong>Add</strong> and replace the example hostname with your CML server.</p>
+            <code class="match">https://cml.example.com/*</code>
+            <p>Keep <code>/*</code>. Reload CML, open a lab and select <strong>Colors</strong> beside <strong>Guide</strong>.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="settings-section wrap" id="settings" aria-labelledby="settings-title">
+      <div class="settings-copy">
+        <h2 id="settings-title">Inside Color Settings</h2>
+        <dl class="features">
+          <dt>Links and endpoints</dt>
+          <dd>Choose distinct colors for wired links, selected links and started endpoints. Expand <strong>Light theme</strong> or <strong>Dark theme</strong> to edit its palette.</dd>
+          <dt>Built-in node icons</dt>
+          <dd>Enable <strong>Recolor built-in icons</strong> to customize the foreground, background and border. CML handles custom artwork and selected icons.</dd>
+          <dt>Interface labels</dt>
+          <dd>Turn on <strong>Show Link Labels</strong> in CML, then select <strong>Frame interface labels</strong> for white labels with dark lettering and borders.</dd>
+        </dl>
+        <p>Select <strong>Apply</strong> to save. <strong>Restore CML Defaults</strong> switches back to native styling and keeps your palettes.</p>
+      </div>
+      <figure class="settings-shot">
+        <img src="assets/settings.png" alt="Color Settings with the dark theme expanded, showing six color swatches and the Apply button." loading="lazy" width="361" height="502">
+      </figure>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div>
+          <h2 id="faq-title">FAQ</h2>
+          <a class="support" href="https://github.com/victorlish/cml-icon-coloring/issues">Report an issue <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="questions">
+          <details open>
+            <summary>Where are my colors stored?</summary>
+            <p>Preferences live in your browser’s local storage for each CML address. A different protocol, hostname or port has its own settings. The userscript changes the local workbench display and sends no lab or palette data to GitHub. Tampermonkey uses GitHub for script downloads and updates.</p>
+          </details>
+          <details>
+            <summary>Which CML versions and browsers have been tested?</summary>
+            <p>CML Colors has been tested with the CML 2.10 workbench in Chrome with Tampermonkey. Other CML releases may use different toolbar or topology components.</p>
+          </details>
+          <details>
+            <summary>Why is the Colors button missing?</summary>
+            <p>Check that Tampermonkey can run user scripts and that CML Colors is enabled. The bundled <code>@match</code> is an example. <a href="#server-match">Add your own server match</a>, reload the page and wait for the lab canvas to load.</p>
+          </details>
+          <details>
+            <summary>Can I use more than one CML server?</summary>
+            <p>Yes. Add one entry under <strong>User matches</strong> for each server. Tampermonkey keeps those entries when it updates the script.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-content">
+      <div>
+        <p class="footer-name">CML Colors</p>
+        <p>Unofficial community project, independently maintained by victorlish. Unaffiliated with Cisco.</p>
+      </div>
+      <nav aria-label="Project resources">
+        <a href="https://github.com/victorlish/cml-icon-coloring">Source code</a>
+        <a href="https://github.com/victorlish/cml-icon-coloring/releases/latest">Latest release</a>
+        <a href="https://github.com/victorlish/cml-icon-coloring/blob/main/README.md">Documentation</a>
+        <a href="https://github.com/victorlish/cml-icon-coloring/blob/main/LICENSE">Apache 2.0 license</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
