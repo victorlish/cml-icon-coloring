@@ -17,14 +17,14 @@ The bundled `@match` is an example. Add a separate user match for each server yo
 
 ### Upgrading from 1.2.x
 
-Version 1.3.0 uses a new script name and namespace. Disable the old entry in Tampermonkey, install this version and add your server under **User matches**. Reload the same CML address in the same browser profile. When a single earlier palette is available, CML Colors loads it automatically. Select **Save and apply** to save it under the new key.
+Version 1.3.0 introduced a new script name and namespace. Disable the old entry in Tampermonkey, install the current version and add your server under **User matches**. Reload the same CML address in the same browser profile. When a single earlier palette is available, CML Colors loads it automatically. Select **Apply** to save it under the new key.
 
 ## Use the color panel
 
 - Icon recoloring is off by default. Select **Recolor built-in icons** to enable it. Custom icons, selected nodes and wireless links keep CML's styling.
-- Expand **Light theme** or **Dark theme** and choose the colors for links, started endpoints and icons. Select **Save and apply**. CML Colors follows the active CML theme.
+- Expand **Light theme** or **Dark theme** and choose the colors for links, started endpoints and icons. Select **Apply** to save your settings. CML Colors follows the active CML theme.
 - Enable **Show Link Labels** in CML to see interface names. **Frame interface labels** adds a white background and a dark border.
-- **Restore CML colors** turns off recoloring and keeps your palettes. **Reset palettes** restores the script's original colors and options for both themes.
+- **Restore CML Defaults** turns off recoloring and keeps your palettes. **Reset Settings** restores the script's original colors and options for both themes.
 
 The script saves preferences in the browser's `localStorage` for each CML origin. A different protocol, hostname or port uses separate settings. The script sends no palette or lab data to GitHub.
 

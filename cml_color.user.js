@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CML Colors
 // @namespace    https://github.com/victorlish/cml-icon-coloring
-// @version      1.3.0
+// @version      1.3.1
 // @description  Customize wired links, built-in icons and interface labels in Cisco Modeling Labs. Save light and dark palettes in your browser.
 // @author       victorlish
 // @copyright    2026 victorlish
@@ -34,13 +34,7 @@
  * limitations under the License.
  */
 
-/*
- * Setup for Tampermonkey
- * Add your CML server under Settings > User matches using the @match
- * pattern above with your own hostname. Keep the trailing wildcard so
- * the script also starts when you enter a lab through the dashboard.
- * Open the lab workbench and select Colors to configure the palettes.
- */
+// Add your CML server in Tampermonkey under Settings > User matches using the @match pattern above.
 (() => {
   'use strict';
 
@@ -91,26 +85,26 @@
     }
   };
 
-  // Merge each valid saved field with its default, including older palettes.
   function readSettings(raw) {
     const result = structuredClone(DEFAULTS);
+    let saved;
     try {
-      const saved = JSON.parse(raw);
-      for (const key of ['enabled', 'icons', 'interfaceLabels']) {
-        if (typeof saved?.[key] === 'boolean') {
-          result[key] = saved[key];
-        }
-      }
-      for (const mode of Object.keys(THEMES)) {
-        for (const key of Object.keys(LABELS)) {
-          const color = saved?.[mode]?.[key];
-          if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
-            result[mode][key] = color.toLowerCase();
-          }
-        }
-      }
+      saved = JSON.parse(raw);
     } catch {
-      // An invalid or incomplete storage entry falls back to the default palette.
+      return result;
+    }
+    for (const key of ['enabled', 'icons', 'interfaceLabels']) {
+      if (typeof saved?.[key] === 'boolean') {
+        result[key] = saved[key];
+      }
+    }
+    for (const mode of Object.keys(THEMES)) {
+      for (const key of Object.keys(LABELS)) {
+        const color = saved?.[mode]?.[key];
+        if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
+          result[mode][key] = color.toLowerCase();
+        }
+      }
     }
     return result;
   }
@@ -139,7 +133,6 @@
   let applying = false;
   let pendingApply = null;
   let disposed = false;
-  let applyCount = 0;
   let lastTheme = '';
   const originals = new Map();
   const svgCache = new Map();
@@ -280,7 +273,7 @@
 
   function apply() {
     if (disposed || applying || !cy || cy.destroyed()) {
-      return;
+      return false;
     }
     applying = true;
     try {
@@ -296,17 +289,18 @@
           cy.nodes().forEach(node => colorIcon(node, palette));
         }
       });
-      lastTheme = mode;
-      applyCount++;
-      if (settings.enabled) {
-        const links = cy.edges().filter(wired).length;
-        setStatus(`${THEMES[mode]} applied to ${links} wired ${links === 1 ? 'link' : 'links'}.`);
-      } else {
-        setStatus('CML default colors restored.');
+      // Follow CML theme changes while allowing either palette to be edited.
+      if (mode !== lastTheme) {
+        for (const section of shadow.querySelectorAll('#palettes details')) {
+          section.open = section.dataset.theme === mode;
+        }
+        lastTheme = mode;
       }
+      return true;
     } catch (error) {
       setStatus('Could not apply colors. ' + String(error.message ?? error));
       console.warn('[CML Colors]', error);
+      return false;
     } finally {
       applying = false;
     }
@@ -357,7 +351,7 @@
   panel.id = 'cml-colors';
   panel.lang = 'en';
   panel.popover = 'auto';
-  panel.setAttribute('aria-label', 'CML colors');
+  panel.setAttribute('aria-label', 'Color Settings');
   panel.style.cssText = `
     position: fixed;
     inset: auto;
@@ -409,7 +403,6 @@
         border: 1px solid var(--divider);
         border-radius: 4px;
       }
-      /* Use Vuetify's state overlay over both plain and primary actions. */
       button::before {
         content: "";
         position: absolute;
@@ -452,8 +445,10 @@
         align-items: center;
       }
       header { font-size: 16px; font-weight: 600; }
-      #status, .note { font-size: 12px; color: var(--muted-text); margin: 8px 0; }
-      .checks, .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+      #status { font-size: 12px; color: var(--muted-text); margin: 0; }
+      .checks { display: grid; justify-items: start; gap: 6px; margin: 10px 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .actions button { padding-inline: 6px; }
       .checks label, summary { cursor: pointer; }
       input[type=checkbox] { accent-color: var(--primary); }
       details { border-top: 1px solid var(--divider); padding: 7px 0; }
@@ -476,23 +471,23 @@
     </style>
     <div id="settings">
       <header>
-        <span id="title">CML colors</span>
+        <span>Color Settings</span>
         <button type="button" id="close" aria-label="Close color settings" autofocus>&times;</button>
       </header>
-      <p id="status" role="status"></p>
       <div class="checks">
         <label><input id="enabled" type="checkbox"> Enable colors</label>
         <label><input id="icons" type="checkbox"> Recolor built-in icons</label>
-        <label><input id="interfaceLabels" type="checkbox"> Frame interface labels</label>
+        <label title="Enable Show Link Labels in CML to display interface names.">
+          <input id="interfaceLabels" type="checkbox"> Frame interface labels
+        </label>
       </div>
       <div id="palettes"></div>
+      <p id="status" role="status"></p>
       <div class="actions">
-        <button type="button" id="save">Save and apply</button>
-        <button type="button" id="restore">Restore CML colors</button>
-        <button type="button" id="defaults">Reset palettes</button>
+        <button type="button" id="save">Apply</button>
+        <button type="button" id="restore">Restore CML Defaults</button>
+        <button type="button" id="defaults">Reset Settings</button>
       </div>
-      <p class="note">Framed interface labels use dark gray text and borders on white. Use CML's Show Link Labels setting to display them.</p>
-      <p class="note">Each theme has its own palette in this browser. CML controls custom icons, selected icons, and wireless links.</p>
     </div>
   `;
 
@@ -501,6 +496,7 @@
   const enabledField = shadow.getElementById('enabled');
   const iconsField = shadow.getElementById('icons');
   const interfaceLabelsField = shadow.getElementById('interfaceLabels');
+  interfaceLabelsField.setAttribute('aria-description', interfaceLabelsField.parentElement.title);
   const paletteFields = {light: {}, dark: {}};
 
   function setStatus(message) {
@@ -512,7 +508,7 @@
   function createPaletteFields() {
     for (const [mode, title] of Object.entries(THEMES)) {
       const details = document.createElement('details');
-      details.open = mode === theme();
+      details.dataset.theme = mode;
       const summary = document.createElement('summary');
       summary.textContent = title;
       details.append(summary);
@@ -542,14 +538,19 @@
     }
   }
 
-  function commitSettings() {
+  function commitSettings(confirmation) {
     svgCache.clear();
     syncFields();
-    apply();
+    const applied = apply();
     try {
       localStorage.setItem(STORAGE, JSON.stringify(settings));
     } catch {
-      setStatus('Your changes apply to this tab. Browser storage is unavailable.');
+      const result = applied ? 'Your changes apply to this tab.' : statusLine.textContent;
+      setStatus(result + ' Browser storage is unavailable.');
+      return;
+    }
+    if (applied) {
+      setStatus(confirmation);
     }
   }
 
@@ -562,13 +563,12 @@
         settings[mode][key] = input.value;
       }
     }
-    commitSettings();
+    commitSettings(settings.enabled ? 'Colors applied.' : 'CML default colors restored.');
   }
 
   function positionPanel() {
     const rect = toggle.getBoundingClientRect();
     const gap = 8;
-    // Align right edges while keeping all controls in the visible viewport.
     const width = Math.min(360, window.innerWidth - 2 * gap);
     const left = Math.max(gap, Math.min(rect.right - width, window.innerWidth - width - gap));
     const top = rect.bottom + gap;
@@ -595,6 +595,8 @@
     toggle.setAttribute('aria-expanded', String(open));
     if (open) {
       positionPanel();
+    } else {
+      setStatus('');
     }
   });
   panel.addEventListener('toggle', event => {
@@ -615,14 +617,15 @@
       closePanel();
     }
   });
+  shadow.addEventListener('input', () => setStatus(''));
   shadow.getElementById('save').addEventListener('click', saveFields);
   shadow.getElementById('restore').addEventListener('click', () => {
     settings.enabled = false;
-    commitSettings();
+    commitSettings('CML default colors restored.');
   });
   shadow.getElementById('defaults').addEventListener('click', () => {
     settings = structuredClone(DEFAULTS);
-    commitSettings();
+    commitSettings('Settings reset.');
   });
 
   // Prevent CML canvas shortcuts and gestures from handling panel interactions.
@@ -705,14 +708,12 @@
   window[GLOBAL] = Object.freeze({
     getStatus() {
       return {
-        version: '1.3.0',
+        version: typeof GM_info === 'undefined' ? null : GM_info.script.version,
         connected: Boolean(cy),
         enabled: settings.enabled,
         icons: settings.icons,
         interfaceLabels: settings.interfaceLabels,
-        theme: theme(),
-        applyCount,
-        managedElements: originals.size
+        theme: theme()
       };
     },
     dispose() {
